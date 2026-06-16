@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f7fafc; color: #1a202c; padding: 15px; }
+        .section { background: white; padding: 18px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); margin-bottom: 18px; max-width: 600px; margin: 0 auto; }
+        h2 { font-size: 16px; margin-bottom: 12px; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; color: #0f172a; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; margin-bottom: 5px; color: #4b5563; font-weight: 600; }
+        .form-group input { width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; }
+        .form-group input:focus { outline: none; border-color: #2563eb; }
+        button { width: 100%; padding: 12px; background: #475569; border: none; color: white; font-size: 15px; font-weight: bold; border-radius: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="section">
+        <h2>📦 Product Purchase (Stock In)</h2>
+        <small style="color:#64748b; display:block; margin-bottom:10px;">* নতুন মালামাল কিনলে এখানে এন্ট্রি দিন। এটি সরাসরি মেইন ডাটাবেজে সেভ হবে।</small>
+        
+        <div class="form-group">
+            <label>Product Name / Item (পণ্যের নাম)</label>
+            <input type="text" id="p-name" placeholder="e.g., মার্কার কলম, এম্বুলেন্স ফাইল">
+        </div>
+        <div class="form-group">
+            <label>Purchase Quantity (পরিমাণ)</label>
+            <input type="number" id="p-qty" placeholder="0" oninput="calculatePurchaseTotal()">
+        </div>
+        <div class="form-group">
+            <label>Price Per Unit (প্রতি পিসের কেনা দাম - ৳)</label>
+            <input type="number" id="p-price" placeholder="0" oninput="calculatePurchaseTotal()">
+        </div>
+        <div class="form-group">
+            <label>Total Purchase Cost (সর্বমোট ক্রয়মূল্য)</label>
+            <input type="number" id="p-total" readonly style="background: #f1f5f9; font-weight: bold;" value="0">
+        </div>
+        <button onclick="addPurchase()">Save & Add to Stock</button>
+    </div>
+
+    <script>
+        // প্যারেন্ট উইন্ডো (index.html) থেকে ডাটাবেজ এক্সেস করার সিস্টেম
+        let stock = JSON.parse(parent.localStorage.getItem('moti_stock')) || {};
+        let expenses = JSON.parse(parent.localStorage.getItem('moti_expenses')) || [];
+
+        // অটো ক্যালকুলেশন
+        function calculatePurchaseTotal() {
+            const qty = parseInt(document.getElementById('p-qty').value) || 0;
+            const price = parseFloat(document.getElementById('p-price').value) || 0;
+            document.getElementById('p-total').value = qty * price;
+        }
+
+        // স্টক ও খরচ এন্ট্রি সেভ
+        function addPurchase() {
+            const name = document.getElementById('p-name').value.trim();
+            const qty = parseInt(document.getElementById('p-qty').value) || 0;
+            const total = parseFloat(document.getElementById('p-total').value) || 0;
+
+            if(!name || qty <= 0 || total <= 0) return alert('সবগুলো ঘর সঠিকভাবে পূরণ করুন।');
+
+            // ১. স্টক আপডেট
+            stock[name] = (stock[name] || 0) + qty;
+
+            // ২. খরচের খাতায় ক্রয়মূল্য যুক্ত করা
+            expenses.unshift({ purpose: `ক্রয়: ${name} (${qty} Pcs)`, amount: total });
+
+            // মেইন ইনডেক্সের লোকাল স্টোরেজে পুশ করা
+            parent.localStorage.setItem('moti_stock', JSON.stringify(stock));
+            parent.localStorage.setItem('moti_expenses', JSON.stringify(expenses));
+
+            // ফর্ম রিসেট
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-qty').value = '';
+            document.getElementById('p-price').value = '';
+            document.getElementById('p-total').value = '0';
+
+            alert('পণ্যটি সফলভাবে স্টকে যুক্ত হয়েছে!');
+        }
+    </script>
+</body>
+</html>
